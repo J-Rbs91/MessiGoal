@@ -6,12 +6,18 @@ on:
       - 'data/**'
       - 'scripts/build-data.js'
       - 'test/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/validate-data.yml'
   push:
     branches: [main]
     paths:
       - 'data/**'
       - 'scripts/build-data.js'
       - 'test/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/validate-data.yml'
 
 permissions:
   contents: read
@@ -27,6 +33,14 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: 20
+
+      - name: Installation des dépendances verrouillées
+        run: npm ci
+
+      - name: Vérification du démarrage de Playwright
+        run: |
+          npx --no-install playwright install --with-deps chromium
+          node -e "(async () => { const browser = await require('playwright').chromium.launch(); try { const page = await browser.newPage(); await page.setContent('<title>Qualification</title>'); if (await page.title() !== 'Qualification') throw new Error('Titre inattendu'); } finally { await browser.close(); } })().catch(error => { console.error(error); process.exitCode = 1; })"
 
       - name: Validation des fichiers de buts
         run: node scripts/build-data.js --check
